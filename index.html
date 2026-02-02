@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alarme Simple</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: #e94560;
+        }
+
+        .clock {
+            font-size: 4rem;
+            font-weight: 300;
+            margin-bottom: 2rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .alarm-form {
+            background: #16213e;
+            padding: 2rem;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            width: 340px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .alarm-form label {
+            font-size: 1.1rem;
+            color: #aaa;
+        }
+
+        .alarm-form input[type="time"] {
+            font-size: 2rem;
+            padding: 0.5rem 1rem;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: #eee;
+            text-align: center;
+            width: 100%;
+        }
+
+        .alarm-form input[type="time"]:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        .alarm-form input[type="text"] {
+            font-size: 1rem;
+            padding: 0.5rem 1rem;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: #eee;
+            width: 100%;
+        }
+
+        .alarm-form input[type="text"]:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        .btn {
+            font-size: 1.1rem;
+            padding: 0.7rem 2rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s, transform 0.1s;
+            width: 100%;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-set {
+            background: #e94560;
+            color: #fff;
+        }
+
+        .btn-set:hover {
+            background: #c73652;
+        }
+
+        .btn-stop {
+            background: #0f3460;
+            color: #fff;
+        }
+
+        .btn-stop:hover {
+            background: #1a4a8a;
+        }
+
+        .alarms-list {
+            margin-top: 2rem;
+            width: 340px;
+        }
+
+        .alarms-list h2 {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 0.8rem;
+        }
+
+        .alarm-item {
+            background: #16213e;
+            padding: 1rem 1.2rem;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .alarm-item .time {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .alarm-item .label {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .alarm-item .delete-btn {
+            background: none;
+            border: none;
+            color: #e94560;
+            font-size: 1.4rem;
+            cursor: pointer;
+            padding: 0 0.3rem;
+        }
+
+        .alarm-item .delete-btn:hover {
+            color: #ff6b81;
+        }
+
+        .ringing {
+            animation: pulse 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { opacity: 1; }
+            to { opacity: 0.4; }
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(233, 69, 96, 0.9);
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+        }
+
+        .overlay.active {
+            display: flex;
+        }
+
+        .overlay .alarm-message {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .overlay .alarm-time-display {
+            font-size: 4rem;
+            font-weight: 300;
+        }
+
+        .no-alarms {
+            color: #555;
+            text-align: center;
+            padding: 1rem;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <h1>Alarme Simple</h1>
+    <div class="clock" id="clock">00:00:00</div>
+
+    <div class="alarm-form">
+        <label for="alarm-time">Heure de l'alarme</label>
+        <input type="time" id="alarm-time" required>
+        <input type="text" id="alarm-label" placeholder="Message (optionnel)">
+        <button class="btn btn-set" id="set-alarm">Ajouter l'alarme</button>
+    </div>
+
+    <div class="alarms-list" id="alarms-list">
+        <h2>Alarmes actives</h2>
+        <div id="alarms-container">
+            <p class="no-alarms">Aucune alarme</p>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+        <div class="alarm-time-display ringing" id="ringing-time">00:00</div>
+        <div class="alarm-message" id="ringing-message">Alarme !</div>
+        <button class="btn btn-stop" id="stop-alarm">Arreter l'alarme</button>
+    </div>
+
+    <script>
+        const clockEl = document.getElementById('clock');
+        const alarmTimeInput = document.getElementById('alarm-time');
+        const alarmLabelInput = document.getElementById('alarm-label');
+        const setAlarmBtn = document.getElementById('set-alarm');
+        const alarmsContainer = document.getElementById('alarms-container');
+        const overlay = document.getElementById('overlay');
+        const ringingTime = document.getElementById('ringing-time');
+        const ringingMessage = document.getElementById('ringing-message');
+        const stopAlarmBtn = document.getElementById('stop-alarm');
+
+        let alarms = [];
+        let audioCtx = null;
+        let oscillator = null;
+        let gainNode = null;
+
+        function pad(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function updateClock() {
+            const now = new Date();
+            clockEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        }
+
+        function checkAlarms() {
+            const now = new Date();
+            const currentTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+            alarms.forEach((alarm, index) => {
+                if (alarm.time === currentTime && !alarm.triggered) {
+                    alarm.triggered = true;
+                    triggerAlarm(alarm);
+                }
+                if (alarm.time !== currentTime && alarm.triggered) {
+                    alarm.triggered = false;
+                }
+            });
+        }
+
+        function triggerAlarm(alarm) {
+            ringingTime.textContent = alarm.time;
+            ringingMessage.textContent = alarm.label || 'Alarme !';
+            overlay.classList.add('active');
+            startBeep();
+        }
+
+        function startBeep() {
+            if (audioCtx) stopBeep();
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            oscillator = audioCtx.createOscillator();
+            gainNode = audioCtx.createGain();
+
+            oscillator.type = 'square';
+            oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+
+            // Beep pattern
+            function beepPattern() {
+                if (!audioCtx) return;
+                const t = audioCtx.currentTime;
+                gainNode.gain.setValueAtTime(0.3, t);
+                gainNode.gain.setValueAtTime(0, t + 0.15);
+                gainNode.gain.setValueAtTime(0.3, t + 0.3);
+                gainNode.gain.setValueAtTime(0, t + 0.45);
+                gainNode.gain.setValueAtTime(0.3, t + 0.6);
+                gainNode.gain.setValueAtTime(0, t + 0.75);
+                setTimeout(beepPattern, 1500);
+            }
+            beepPattern();
+        }
+
+        function stopBeep() {
+            if (oscillator) {
+                oscillator.stop();
+                oscillator = null;
+            }
+            if (audioCtx) {
+                audioCtx.close();
+                audioCtx = null;
+            }
+            gainNode = null;
+        }
+
+        function renderAlarms() {
+            if (alarms.length === 0) {
+                alarmsContainer.innerHTML = '<p class="no-alarms">Aucune alarme</p>';
+                return;
+            }
+
+            alarmsContainer.innerHTML = alarms.map((alarm, i) => `
+                <div class="alarm-item">
+                    <div>
+                        <div class="time">${alarm.time}</div>
+                        ${alarm.label ? `<div class="label">${alarm.label}</div>` : ''}
+                    </div>
+                    <button class="delete-btn" data-index="${i}">&times;</button>
+                </div>
+            `).join('');
+
+            alarmsContainer.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const index = parseInt(btn.dataset.index);
+                    alarms.splice(index, 1);
+                    renderAlarms();
+                });
+            });
+        }
+
+        setAlarmBtn.addEventListener('click', () => {
+            const time = alarmTimeInput.value;
+            if (!time) return;
+
+            alarms.push({
+                time: time,
+                label: alarmLabelInput.value.trim(),
+                triggered: false
+            });
+
+            alarmTimeInput.value = '';
+            alarmLabelInput.value = '';
+            renderAlarms();
+        });
+
+        stopAlarmBtn.addEventListener('click', () => {
+            overlay.classList.remove('active');
+            stopBeep();
+        });
+
+        // Update clock and check alarms every second
+        setInterval(() => {
+            updateClock();
+            checkAlarms();
+        }, 1000);
+
+        updateClock();
+    </script>
+</body>
+</html>
